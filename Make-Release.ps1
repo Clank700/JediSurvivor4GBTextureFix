@@ -1,11 +1,13 @@
 # Packs the distributable builder zip from an explicit allow-list, so game-derived files (source\, build\, dist\,
 # tools\ or generated PAKs) can never end up in a release by accident.
 [CmdletBinding()]
-param([string]$OutputDirectory = (Join-Path $PSScriptRoot 'release'))
+param([string]$OutputDirectory)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+# ($PSScriptRoot is empty inside a param default on some Windows PowerShell 5.1 hosts, so the default is applied here.)
+if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot 'release' }
 
 . (Join-Path $PSScriptRoot 'lib\JS4GB.ps1')
 $config = Read-Presets -ProjectRoot $PSScriptRoot
