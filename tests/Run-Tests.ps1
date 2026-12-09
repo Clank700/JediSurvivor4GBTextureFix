@@ -62,6 +62,8 @@ BaseProfileName=Windows
 +CVars=D3D12.DynamicTexturePoolSize=1
 +CVars=respawn.Streaming.MaxScreenSize=1920
 +Cvars=r.UseParallelLightVisibilityUpdates=1
++CVars=r.Shadow.MaxCSMResolution=2048
++Cvars=r.Shadow.MaxResolution=4096
 $($lodLines -join "`n")
 
 [iPad DeviceProfile]
@@ -148,6 +150,23 @@ try {
     $qual = Get-LodMap -Text (Get-PakEntryText -Repak $repak -Pak (Join-Path $dist 'zz_JS4GB_Quality_P9.pak') -Entry $script:JS4GB_ConfigEntries[0])
     Assert-That ($qual['TEXTUREGROUP_WorldNormalMap'].Max -eq 2048 -and $qual['TEXTUREGROUP_WorldSpecular'].Max -eq 1024) 'Quality: normals 2K, specular 1K'
 
+    Write-Host 'Extras (ShadowLite)'
+    foreach ($n in 'Performance', 'Balanced', 'Quality') {
+        $xpak = Join-Path $dist "zz_JS4GB_${n}_ShadowLite_P9.pak"
+        Assert-That (Test-Path $xpak) "$n+ShadowLite PAK exists"
+        $xdev = Get-PakEntryText -Repak $repak -Pak $xpak -Entry $script:JS4GB_ConfigEntries[0]
+        $xscal = Get-PakEntryText -Repak $repak -Pak $xpak -Entry $script:JS4GB_ConfigEntries[1]
+        $xcv = Get-SectionCvars -Text $xdev
+        Assert-That ($xcv['r.Shadow.MaxCSMResolution'] -eq '1024' -and $xcv['r.Shadow.CSM.MaxCascades'] -eq '3') "$n+ShadowLite sets the shadow cvars"
+        $xnames = @((Get-ExtraCvars -Extra $config.extras.ShadowLite).Keys)
+        Assert-That (@(Test-PresetOutput -StockDevice $stockDevice -NewDevice $xdev -StockScalability $stockScalability -NewScalability $xscal -ExtraCvars $xnames).Count -eq 0) "$n+ShadowLite passes invariants (stock duplicates replaced)"
+        Assert-That ((@([regex]::Matches($xdev, '(?mi)^\+CVars=r\.Shadow\.MaxResolution=')).Count) -eq 1) "$n+ShadowLite leaves exactly one MaxResolution line"
+        $basePak = Join-Path $dist "zz_JS4GB_${n}_P9.pak"
+        $baseCv = Get-SectionCvars -Text (Get-PakEntryText -Repak $repak -Pak $basePak -Entry $script:JS4GB_ConfigEntries[0])
+        Assert-That ($baseCv['r.Shadow.MaxCSMResolution'] -eq '2048') "base $n preset keeps the stock shadow cvar"
+    }
+    Assert-That ($manifest.presets.PSObject.Properties['Balanced+ShadowLite'].Value.extras -eq 'ShadowLite') 'manifest records the extras variant'
+
     Write-Host 'Reproducibility'
     # repak's multithreaded packer may order index entries differently between runs, so compare entry contents, not file bytes.
     $before = (Get-PakEntryHashes -Repak $repak -Pak (Join-Path $dist 'zz_JS4GB_Balanced_P9.pak')).GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" } | Sort-Object
@@ -189,6 +208,11 @@ try {
     Assert-That ((@(Get-ChildItem $paks -Filter 'zz_JS4GB_*_P9.pak')).Count -eq 1 -and (Test-Path (Join-Path $paks 'zz_JS4GB_Performance_P9.pak'))) 'switching leaves exactly one preset'
     $r = Invoke-Child $sw @('-Status')
     Assert-That ($r.Output -match 'matches the build in dist') 'status: installed PAK matches dist'
+    $r = Invoke-Child $sw @('-Preset', 'Balanced', '-Extras', 'ShadowLite')
+    Assert-That ($r.Code -eq 0 -and (Test-Path (Join-Path $paks 'zz_JS4GB_Balanced_ShadowLite_P9.pak')) -and @(Get-ChildItem $paks -Filter 'zz_JS4GB_*_P9.pak').Count -eq 1) 'installs Balanced+ShadowLite (replacing the previous preset)'
+    $r = Invoke-Child $sw @('-Preset', 'Balanced', '-Extras', 'Nope')
+    Assert-That ($r.Code -ne 0) 'unknown extras pack is rejected'
+    $r = Invoke-Child $sw @('-Preset', 'Balanced')
 
     New-Item (Join-Path $paks 'z_targetheadroom_old.pak') -ItemType File | Out-Null
     $r = Invoke-Child $sw @('-Preset', 'Balanced')

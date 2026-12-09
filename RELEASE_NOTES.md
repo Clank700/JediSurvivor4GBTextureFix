@@ -1,8 +1,12 @@
-﻿# JediSurvivor_4GB_TextureFix_Builder_P9 v1.1.0
+﻿# JediSurvivor_4GB_TextureFix_Builder_P9 v1.2.0
 
 This is a builder release, not a prebuilt PAK release. It contains no original game files and no generated PAKs.
 
-## What changed
+## New in 1.2.0: experimental ShadowLite
+
+Optional variants of each preset (e.g. `Balanced + ShadowLite`) lower shadow-map sizes and use one fewer sun-shadow cascade to cut GPU load on 4 GB cards. It is **opt-in, experimental and not measured in-game**; the three base presets are unchanged. See the README for how to A/B test it.
+
+## What changed in 1.1.0
 
 The preset tuning is **unchanged** from v1.0.0; the generated config is identical. v1.1.0 makes the builder easier and safer to use:
 
@@ -17,7 +21,7 @@ The preset tuning is **unchanged** from v1.0.0; the generated config is identica
 
 ## Verification
 
-Checked with an automated test suite (63 checks) and by comparing generated output with v1.0.0. **Not re-tested in-game**; the Balanced preset was tested in-game on a 4 GB card for v1.0.0.
+Checked with an automated test suite (81 checks) and by comparing generated output with v1.0.0. **Not re-tested in-game**; the Balanced preset was tested in-game on a 4 GB card for v1.0.0.
 
 ## Upgrading from v1.0.0
 

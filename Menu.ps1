@@ -24,6 +24,8 @@ while ($true) {
     Write-Host ' 6) Install Quality'
     Write-Host ' 7) Uninstall (back to stock config)'
     Write-Host ' 8) Show what each preset changes (dist\CHANGES.txt)'
+    Write-Host ' 9) Install Balanced + ShadowLite    (EXPERIMENTAL: smaller shadows, less GPU load)'
+    Write-Host '10) Install Performance + ShadowLite (EXPERIMENTAL)'
     Write-Host ' 0) Exit'
     $choice = Read-Host 'Choose'
     switch ($choice) {
@@ -39,6 +41,8 @@ while ($true) {
             if (Test-Path -LiteralPath $report) { Start-Process notepad.exe -ArgumentList "`"$report`"" }
             else { Write-Host 'Nothing built yet. Choose option 2 first.' -ForegroundColor Yellow }
         }
+        '9' { Invoke-Step 'Switch-Preset.ps1' @('-Preset', 'Balanced', '-Extras', 'ShadowLite') }
+        '10' { Invoke-Step 'Switch-Preset.ps1' @('-Preset', 'Performance', '-Extras', 'ShadowLite') }
         '0' { return }
         default { Write-Host 'Please enter a number from the menu.' -ForegroundColor Yellow }
     }

@@ -85,12 +85,14 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 | `-Status` | Shows the game folder, detected GPU and suggested preset, whether the game is running, which preset is installed, whether it matches the build in `dist`, and whether the build is stale. Changes nothing. |
 | `-Preset Auto` | Installs the preset suggested for your GPU's VRAM (see [Which Preset Should I Use?](#which-preset-should-i-use)). |
 | `-Preset Balanced` / `Performance` / `Quality` | Installs that preset. |
+| `-Extras ShadowLite` | With `-Preset`, installs the experimental ShadowLite variant (see above). |
 | `-Preset Off` | Removes this tool's PAK, returning the game to its stock config. |
 | `-GameRoot "C:\Path\To\STAR WARS Jedi Survivor"` | Uses this folder (the one containing `SwGame`) instead of auto-detection. Works with any script that accepts it, including `build.ps1`. |
 | `-Force` | Installs even if the game is running, or if the build is stale. Use only if you understand the risk; see [Troubleshooting](#troubleshooting). |
 | `-DisableConflictingFixes` | Renames older conflicting texture-fix PAKs (`z_targetheadroom*.pak`, `z_improved_meshes.pak`, `z_increasedpool*.pak`) to `*.disabled-by-js4gb` instead of stopping. |
 | `-WhatIf` | Dry run. Shows what would change without changing anything. |
 | `build.ps1 -Preset Balanced` | Builds only the named preset(s). Default is all three. |
+| `build.ps1 -Extras @()` | Builds only the base presets, no extras variants. |
 | `build.ps1 -RepakPath "C:\Tools\repak.exe"` | Uses your own `repak.exe` instead of downloading one. It must match the pinned SHA-256. |
 
 Switch-Preset also writes nothing into the game folder except the `zz_JS4GB_*_P9.pak` file it installs (and any conflicting PAK renamed by `-DisableConflictingFixes`).
@@ -136,6 +138,22 @@ zz_JS4GB_Balanced_P9.pak
 | Quality | Balanced runs comfortably and you want to risk more texture detail. | 5 GB or more |
 
 `Auto` and the GPU line in `-Status` read the driver's 64-bit VRAM value, so a 4 GB card is reported as 4 GB. Important: the presets were tuned and tested by the original author on a **4 GB card only**. The Auto choice for 5 GB and larger cards is a suggestion, not a tested result.
+
+## Experimental Extras: ShadowLite
+
+On a 4 GB card the GPU, not only VRAM, is often the bottleneck, and shadows are one of the biggest costs. The build also creates optional variants of every preset with a **ShadowLite** pack on top, for example `zz_JS4GB_Balanced_ShadowLite_P9.pak`:
+
+| cvar | ShadowLite value |
+|---|---|
+| `r.Shadow.MaxCSMResolution` | 1024 |
+| `r.Shadow.MaxResolution` | 1024 |
+| `r.Shadow.CSM.MaxCascades` | 3 |
+
+Expect less GPU time and a little less VRAM, at the cost of softer and shorter-range shadows. Install it from the menu (options 9/10) or with `Switch-Preset.ps1 -Preset Balanced -Extras ShadowLite`. Going back is just installing the plain preset.
+
+**This is experimental and has not been measured in-game.** These are standard Unreal Engine 4 cvars, and the base presets are completely unchanged, but I could not confirm the exact effect size for this game. Because a device-profile value takes priority over the in-game Scalability menu, the shadow quality slider will no longer raise these limits while ShadowLite is installed.
+
+To check whether it helps you: play the same demanding scene (for example a Koboh open area) for a minute with plain Balanced, then with Balanced + ShadowLite, and compare average FPS and 1% lows in MSI Afterburner or CapFrameX. Keep it only if the numbers improve and you like the look. The packs are data in `presets.json` under `extras`, so you can add your own.
 
 ## Recommended Game Settings
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 - 2026-12-09
+
+### Added
+- Experimental, opt-in **ShadowLite** extras pack (`r.Shadow.MaxCSMResolution=1024`, `r.Shadow.MaxResolution=1024`, `r.Shadow.CSM.MaxCascades=3`), built as variants such as `zz_JS4GB_Balanced_ShadowLite_P9.pak`. Install with `Switch-Preset.ps1 -Preset Balanced -Extras ShadowLite` or menu options 9/10. Not measured in-game. Base presets are unchanged.
+- `build.ps1 -Extras`; `extras` section in `presets.json`; extras are covered by the sanity checks, `CHANGES.txt` and 18 new tests (81 total).
+
 ## 1.1.0 - 2026-12-09
 
 Preset tuning is unchanged: generated PAK contents are identical to 1.0.0 (verified by building both versions from the same stock config and comparing).

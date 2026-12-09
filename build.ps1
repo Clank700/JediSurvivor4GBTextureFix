@@ -6,6 +6,10 @@ param(
     # Which presets to build. Default: all of them.
     [string[]]$Preset,
 
+    # Experimental extras packs to also build as variants (e.g. Balanced+ShadowLite). Default: all defined in presets.json.
+    # Use -Extras @() to build only the base presets.
+    [string[]]$Extras,
+
     # Optional path to your own repak.exe (must match the pinned SHA-256). Default: download and verify v0.2.3.
     [string]$RepakPath
 )
@@ -27,6 +31,12 @@ $presetNames = @($config.presets.PSObject.Properties.Name)
 if (-not $Preset) { $Preset = $presetNames }
 foreach ($p in $Preset) {
     if ($presetNames -notcontains $p) { throw "Unknown preset '$p'. Available: $($presetNames -join ', ')" }
+}
+
+$extraNames = if ($config.PSObject.Properties['extras']) { @($config.extras.PSObject.Properties.Name) } else { @() }
+if ($null -eq $Extras) { $Extras = $extraNames }
+foreach ($e in $Extras) {
+    if ($extraNames -notcontains $e) { throw "Unknown extras pack '$e'. Available: $($extraNames -join ', ')" }
 }
 
 Write-Host "Game install : $gameRootPath"
@@ -61,25 +71,34 @@ foreach ($entry in $script:JS4GB_ConfigEntries) {
 
 $manifestPresets = [ordered]@{}
 $reportText = New-Object Text.StringBuilder
-foreach ($name in $Preset) {
-    $presetDef = $config.presets.$name
+$variants = New-Object Collections.Generic.List[object]
+foreach ($p in $Preset) {
+    $variants.Add([pscustomobject]@{ Key = $p; Preset = $p; Extra = $null; PakName = "zz_JS4GB_${p}_P9.pak" })
+    foreach ($e in $Extras) { $variants.Add([pscustomobject]@{ Key = "$p+$e"; Preset = $p; Extra = $e; PakName = "zz_JS4GB_${p}_${e}_P9.pak" }) }
+}
+
+foreach ($variant in $variants) {
+    $name = $variant.Key
+    $presetDef = $config.presets.($variant.Preset)
+    $extraDef = if ($variant.Extra) { $config.extras.($variant.Extra) } else { $null }
+    $extraNamesInUse = @((Get-ExtraCvars -Extra $extraDef).Keys)
     $presetRoot = Join-Path $buildRoot $name
     $configRoot = Join-Path $presetRoot 'SwGame\Config'
     New-Item -ItemType Directory -Path $configRoot -Force | Out-Null
 
-    $deviceProfiles = New-DeviceProfiles -StockText $stockDeviceProfiles -Config $config -Preset $presetDef
+    $deviceProfiles = New-DeviceProfiles -StockText $stockDeviceProfiles -Config $config -Preset $presetDef -Extra $extraDef
     $scalability = New-Scalability -StockText $stockScalability -Preset $presetDef
 
-    $problems = @(Test-PresetOutput -StockDevice $stockDeviceProfiles -NewDevice $deviceProfiles -StockScalability $stockScalability -NewScalability $scalability)
+    $problems = @(Test-PresetOutput -StockDevice $stockDeviceProfiles -NewDevice $deviceProfiles -StockScalability $stockScalability -NewScalability $scalability -ExtraCvars $extraNamesInUse)
     if ($problems.Count -gt 0) {
         throw "Generated $name config failed sanity checks (the game's config layout may have changed):`n  - $($problems -join "`n  - ")"
     }
 
     Write-Utf8File -Path (Join-Path $configRoot 'DefaultDeviceProfiles.ini') -Content $deviceProfiles
     Write-Utf8File -Path (Join-Path $configRoot 'DefaultScalability.ini') -Content $scalability
-    [void]$reportText.Append((Get-ChangeReport -PresetName $name -StockDevice $stockDeviceProfiles -NewDevice $deviceProfiles))
+    [void]$reportText.Append((Get-ChangeReport -PresetName $name -StockDevice $stockDeviceProfiles -NewDevice $deviceProfiles -ExtraCvars $extraNamesInUse))
 
-    $pakName = "zz_JS4GB_${name}_P9.pak"
+    $pakName = $variant.PakName
     $pakPath = Join-Path $distRoot $pakName
     Invoke-Repak -Repak $repak -Arguments @('pack', '--version', $pakVersion, $presetRoot, $pakPath) | Out-Null
 
@@ -97,6 +116,7 @@ foreach ($name in $Preset) {
         file = $pakName
         sha256 = Get-FileSha256 -Path $pakPath
         settings = $presetDef.settings
+        extras = $variant.Extra
     }
     Write-Host "Built and verified $pakName"
 }

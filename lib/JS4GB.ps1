@@ -303,10 +303,19 @@ function Set-LodLimit {
 
 $script:JS4GB_SectionPattern = '(?ms)^\[WindowsNoEditor DeviceProfile\]\r?\n.*?(?=^\[|\z)'
 
+function Get-ExtraCvars {
+    # Ordered name -> value map for an extras pack (empty when $Extra is null).
+    param($Extra)
+    $map = [ordered]@{}
+    if ($Extra) { foreach ($p in $Extra.cvars.PSObject.Properties) { $map[$p.Name] = [string]$p.Value } }
+    return $map
+}
+
 function New-DeviceProfiles {
-    param([Parameter(Mandatory)][string]$StockText, [Parameter(Mandatory)]$Config, [Parameter(Mandatory)]$Preset)
+    param([Parameter(Mandatory)][string]$StockText, [Parameter(Mandatory)]$Config, [Parameter(Mandatory)]$Preset, $Extra)
 
     $s = $Preset.settings
+    $extraCvars = Get-ExtraCvars -Extra $Extra
     $match = [regex]::Match($StockText, $script:JS4GB_SectionPattern)
     if (-not $match.Success) { throw 'The stock WindowsNoEditor DeviceProfile section was not found. A game update may have changed the file layout.' }
 
@@ -316,7 +325,12 @@ function New-DeviceProfiles {
 
     foreach ($line in $sectionLines) {
         $cvarMatch = [regex]::Match($line, '^\+CVars=([^=]+)=')
-        if ($cvarMatch.Success -and $script:JS4GB_ManagedCvars -contains $cvarMatch.Groups[1].Value) { continue }
+        if ($cvarMatch.Success -and ($script:JS4GB_ManagedCvars -contains $cvarMatch.Groups[1].Value -or $extraCvars.Contains($cvarMatch.Groups[1].Value))) { continue }
+        if (-not $cvarMatch.Success) {
+            # Stock files also contain '+Cvars=' (different case); treat those the same way for extras.
+            $ci = [regex]::Match($line, '^\+CVars=([^=]+)=', 'IgnoreCase')
+            if ($ci.Success -and $extraCvars.Contains($ci.Groups[1].Value)) { continue }
+        }
 
         if (-not $inserted -and $line.StartsWith('+TextureLODGroups=', [StringComparison]::Ordinal)) {
             $result.Add("+CVars=r.Streaming.PoolSize=3000")
@@ -334,6 +348,7 @@ function New-DeviceProfiles {
             $result.Add("+CVars=r.Streaming.AmortizeCPUToGPUCopy=1")
             $result.Add("+CVars=r.Streaming.MaxNumTexturesToStreamPerFrame=$($s.TexturesPerFrame)")
             $result.Add("+CVars=r.Streaming.MinMipForSplitRequest=1")
+            foreach ($name in $extraCvars.Keys) { $result.Add("+CVars=$name=$($extraCvars[$name])") }
             $inserted = $true
         }
 
@@ -417,7 +432,8 @@ function Test-PresetOutput {
     # Invariants the generated files must satisfy relative to the stock files. Returns a list of problems (empty = OK).
     param(
         [Parameter(Mandatory)][string]$StockDevice, [Parameter(Mandatory)][string]$NewDevice,
-        [Parameter(Mandatory)][string]$StockScalability, [Parameter(Mandatory)][string]$NewScalability
+        [Parameter(Mandatory)][string]$StockScalability, [Parameter(Mandatory)][string]$NewScalability,
+        [string[]]$ExtraCvars = @()
     )
     $problems = New-Object Collections.Generic.List[string]
     $stockNorm = $StockDevice.Replace("`r`n", "`n")
@@ -442,7 +458,7 @@ function Test-PresetOutput {
     }
 
     $sectionText = $b.Value
-    foreach ($cvar in $script:JS4GB_ManagedCvars) {
+    foreach ($cvar in (@($script:JS4GB_ManagedCvars) + @($ExtraCvars))) {
         $count = ([regex]::Matches($sectionText, '(?m)^\+CVars=' + [regex]::Escape($cvar) + '=')).Count
         if ($count -ne 1) { $problems.Add("CVar $cvar appears $count times (expected 1)") }
     }
@@ -460,13 +476,14 @@ function Test-PresetOutput {
 
 function Get-ChangeReport {
     param(
-        [Parameter(Mandatory)][string]$PresetName, [Parameter(Mandatory)][string]$StockDevice, [Parameter(Mandatory)][string]$NewDevice
+        [Parameter(Mandatory)][string]$PresetName, [Parameter(Mandatory)][string]$StockDevice, [Parameter(Mandatory)][string]$NewDevice,
+        [string[]]$ExtraCvars = @()
     )
     $sb = New-Object Text.StringBuilder
     [void]$sb.AppendLine("=== $PresetName ===")
     $oldCv = Get-SectionCvars -Text $StockDevice; $newCv = Get-SectionCvars -Text $NewDevice
     [void]$sb.AppendLine('Streaming CVars (stock -> preset):')
-    foreach ($cvar in $script:JS4GB_ManagedCvars) {
+    foreach ($cvar in (@($script:JS4GB_ManagedCvars) + @($ExtraCvars))) {
         $o = if ($oldCv.ContainsKey($cvar)) { $oldCv[$cvar] } else { '(not set)' }
         $n = if ($newCv.ContainsKey($cvar)) { $newCv[$cvar] } else { '(not set)' }
         $flag = if ($o -ne $n) { '*' } else { ' ' }

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "toolVersion": "1.1.0",
+  "toolVersion": "1.2.0",
   "target": "PC Patch 9 / RX 6400-class 4 GB VRAM / 1080p",
   "preserveGroups": [
     "TEXTUREGROUP_UI",
@@ -13,6 +13,16 @@
     "TEXTUREGROUP_Pixels2D",
     "TEXTUREGROUP_ProcBuilding_LightMap"
   ],
+  "extras": {
+    "ShadowLite": {
+      "description": "EXPERIMENTAL, opt-in. Smaller shadow maps and one fewer sun-shadow cascade: less GPU time and VRAM, softer/shorter-range shadows. Standard Unreal Engine 4 cvars; not measured in-game.",
+      "cvars": {
+        "r.Shadow.MaxCSMResolution": "1024",
+        "r.Shadow.MaxResolution": "1024",
+        "r.Shadow.CSM.MaxCascades": "3"
+      }
+    }
+  },
   "presets": {
     "Performance": {
       "description": "Balanced is still too slow or textures take too long to recover.",

@@ -5,6 +5,10 @@ param(
     [ValidateSet('Performance', 'Balanced', 'Quality', 'Auto', 'Off')]
     [string]$Preset,
 
+    # Optional experimental extras pack to install on top of the preset (e.g. ShadowLite). Must have been built.
+    [Parameter(ParameterSetName = 'Install')]
+    [string]$Extras,
+
     # Show what is installed, whether it is current, and what your GPU looks like. Changes nothing.
     [Parameter(Mandatory, ParameterSetName = 'Status')]
     [switch]$Status,
@@ -146,8 +150,9 @@ if ($Preset -ne 'Off' -and $conflicts.Count -gt 0) {
 
 if ($Preset -ne 'Off') {
     if (-not $manifest) { throw "Build manifest is missing: $manifestPath. Run build.ps1 first." }
-    $entry = $manifest.presets.PSObject.Properties[$Preset]
-    if (-not $entry) { throw "Preset '$Preset' is not in the build manifest. Run build.ps1 first." }
+    $key = if ($Extras) { "$Preset+$Extras" } else { $Preset }
+    $entry = $manifest.presets.PSObject.Properties[$key]
+    if (-not $entry) { throw "'$key' is not in the build manifest. Run build.ps1 first (extras variants are built by default)." }
     $expectedHash = $entry.Value.sha256
     $pakName = $entry.Value.file
     $sourcePak = Join-Path $distDirectory $pakName
@@ -174,7 +179,7 @@ if ($Preset -eq 'Off') {
 }
 
 $destinationPak = Join-Path $paksDirectory $pakName
-if ($PSCmdlet.ShouldProcess($destinationPak, "Install $Preset preset")) {
+if ($PSCmdlet.ShouldProcess($destinationPak, "Install $key preset")) {
     # Copy under a temporary name first so an interrupted copy can never leave a truncated .pak the game would try to mount.
     $tempPath = $destinationPak + '.tmp'
     try {
@@ -185,7 +190,8 @@ if ($PSCmdlet.ShouldProcess($destinationPak, "Install $Preset preset")) {
     finally {
         if (Test-Path -LiteralPath $tempPath) { Remove-Item -LiteralPath $tempPath -Force -ErrorAction SilentlyContinue }
     }
-    Write-Host "$Preset preset installed and verified."
+    Write-Host "$key preset installed and verified."
     Write-Host 'Use 1920x1080, ray tracing off, and FSR Quality initially.'
+    if ($Extras) { Write-Host "Extras '$Extras' is experimental and unmeasured. If you see no benefit or dislike the shadows, switch back to plain $Preset." }
     if ($Preset -eq 'Balanced') { Write-Host 'Change FSR to Balanced if demanding Koboh areas remain below 30 FPS.' }
 }
