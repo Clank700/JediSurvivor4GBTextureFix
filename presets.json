@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "toolVersion": "1.1.0",
+  "target": "PC Patch 9 / RX 6400-class 4 GB VRAM / 1080p",
+  "preserveGroups": [
+    "TEXTUREGROUP_UI",
+    "TEXTUREGROUP_Lightmap",
+    "TEXTUREGROUP_RenderTarget",
+    "TEXTUREGROUP_Shadowmap",
+    "TEXTUREGROUP_ColorLookupTable",
+    "TEXTUREGROUP_Bokeh",
+    "TEXTUREGROUP_IESLightProfile",
+    "TEXTUREGROUP_Pixels2D",
+    "TEXTUREGROUP_ProcBuilding_LightMap"
+  ],
+  "presets": {
+    "Performance": {
+      "description": "Balanced is still too slow or textures take too long to recover.",
+      "vramMbFrom": 0,
+      "vramMbBelow": 3584,
+      "settings": {
+        "MemoryHeadroom": 1152,
+        "RetentionHeadroom": 1280,
+        "MinimumPool": 1024,
+        "MeshPool": 384,
+        "MipBias": 2,
+        "MaxScreenSize": 1440,
+        "TexturesPerFrame": 2,
+        "Anisotropy": 4
+      },
+      "caps": [
+        { "match": "^TEXTUREGROUP_Skybox$", "max": 2048 },
+        { "match": "^TEXTUREGROUP_Project\\d+$", "max": 1024 },
+        { "match": "Specular$", "max": 512 },
+        { "match": "^TEXTUREGROUP_Terrain_Weightmap$", "max": 512 },
+        { "match": "^(TEXTUREGROUP_(World|WorldNormalMap|Character|CharacterNormalMap|Weapon|WeaponNormalMap|Vehicle|VehicleNormalMap|Cinematic|Effects|EffectsNotFiltered|MobileFlattened|ProcBuilding_Face|Terrain_Heightmap|HierarchicalLOD))$", "max": 1024 }
+      ]
+    },
+    "Balanced": {
+      "description": "Recommended first test for 4 GB VRAM.",
+      "vramMbFrom": 3584,
+      "vramMbBelow": 5120,
+      "settings": {
+        "MemoryHeadroom": 896,
+        "RetentionHeadroom": 1024,
+        "MinimumPool": 1280,
+        "MeshPool": 512,
+        "MipBias": 1,
+        "MaxScreenSize": 1600,
+        "TexturesPerFrame": 4,
+        "Anisotropy": 8
+      },
+      "caps": [
+        { "match": "^TEXTUREGROUP_Skybox$", "max": 2048 },
+        { "match": "^TEXTUREGROUP_Project\\d+$", "max": 2048 },
+        { "match": "(NormalMap|Specular)$", "max": 1024 },
+        { "match": "^TEXTUREGROUP_Terrain_Weightmap$", "max": 1024 },
+        { "match": "^(TEXTUREGROUP_(World|Character|Weapon|Vehicle|Cinematic|Effects|EffectsNotFiltered|MobileFlattened|ProcBuilding_Face|Terrain_Heightmap|HierarchicalLOD))$", "max": 2048 }
+      ]
+    },
+    "Quality": {
+      "description": "Balanced runs comfortably and you want to risk more texture detail.",
+      "vramMbFrom": 5120,
+      "vramMbBelow": 1000000,
+      "settings": {
+        "MemoryHeadroom": 768,
+        "RetentionHeadroom": 896,
+        "MinimumPool": 1536,
+        "MeshPool": 512,
+        "MipBias": 1,
+        "MaxScreenSize": 1920,
+        "TexturesPerFrame": 4,
+        "Anisotropy": 8
+      },
+      "caps": [
+        { "match": "^TEXTUREGROUP_Skybox$", "max": 2048 },
+        { "match": "^TEXTUREGROUP_Project\\d+$", "max": 2048 },
+        { "match": "Specular$", "max": 1024 },
+        { "match": "^(TEXTUREGROUP_(World|WorldNormalMap|Character|CharacterNormalMap|Weapon|WeaponNormalMap|Vehicle|VehicleNormalMap|Cinematic|Effects|EffectsNotFiltered|MobileFlattened|ProcBuilding_Face|Terrain_Heightmap|Terrain_Weightmap|HierarchicalLOD))$", "max": 2048 }
+      ]
+    }
+  }
+}

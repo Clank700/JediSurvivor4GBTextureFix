@@ -5,6 +5,7 @@
 /dist/
 
 # Release artifacts are uploaded to GitHub Releases, not tracked in git.
+/release/
 /release/*.zip
 /release/*.sha256.txt
 

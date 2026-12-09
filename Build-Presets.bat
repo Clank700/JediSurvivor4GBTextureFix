@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 echo Jedi Survivor 4 GB Texture Fix
 echo.
-echo This will build the three preset PAKs from your own installed game files.
+echo This will find your game install and build the three preset PAKs from your own installed game files.
 echo It will NOT install anything automatically.
 echo No original game files will be modified.
 echo.

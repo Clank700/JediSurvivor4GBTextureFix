@@ -1,0 +1,17 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run test suite (Windows PowerShell 5.1)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\Run-Tests.ps1
+      - name: Build the release zip (checks the allow-list is complete)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File Make-Release.ps1
