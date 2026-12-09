@@ -5,8 +5,9 @@ cd /d "%~dp0"
 echo Jedi Survivor 4 GB Texture Fix
 echo.
 echo This will:
-echo   1. Build the three preset PAKs from your own installed game files.
-echo   2. Install the Balanced preset.
+echo   1. Find your Jedi Survivor install (or use the folder this one sits in).
+echo   2. Build the three preset PAKs from your own installed game files.
+echo   3. Install the Balanced preset.
 echo.
 echo No original game files will be modified.
 echo.
@@ -32,4 +33,3 @@ echo.
 echo Balanced preset installed.
 echo Start the game with ray tracing off and FSR Quality or Balanced.
 pause
-
