@@ -225,10 +225,15 @@ try {
     Write-Utf8File -Path (Join-Path $updatedStage 'SwGame\Config\DefaultDeviceProfiles.ini') -Content $stockDevice
     Write-Utf8File -Path (Join-Path $updatedStage 'SwGame\Config\DefaultScalability.ini') -Content ($stockScalability + "`n[NewSection]`nfoo=1`n")
     Invoke-Repak -Repak $repak -Arguments @('pack', '-q', '--version', 'V11', $updatedStage, $stockPak) | Out-Null
+    # The tool folder must have no repak here (when the suite downloaded repak, it sits in tools\repak and would defeat the fallback test).
+    $localRepak = Join-Path $tool 'tools\repak\repak.exe'
+    $repakKeep = Join-Path $tmp 'repak-keep.exe'
+    Copy-Item $repak $repakKeep -Force
+    if (Test-Path -LiteralPath $localRepak) { Remove-Item -LiteralPath $localRepak -Force }
     $r = Invoke-Child $sw @('-Status')
     Assert-That ($r.Output -match 'Unknown.*changed since the build') 'status without repak: file-level fallback notices the change'
     New-Item -ItemType Directory -Path (Join-Path $tool 'tools\repak') -Force | Out-Null
-    Copy-Item $repak (Join-Path $tool 'tools\repak\repak.exe')
+    Copy-Item $repakKeep $localRepak -Force
     $r = Invoke-Child $sw @('-Status')
     Assert-That ($r.Output -match 'Stale') 'status: detects a game update'
     $r = Invoke-Child $sw @('-Preset', 'Quality')
